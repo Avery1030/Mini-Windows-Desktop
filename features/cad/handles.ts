@@ -1,10 +1,16 @@
 import { worldToScreen } from './coords'
+import { polygonOf } from './geom'
 import { normalizeRect, type CadCamera, type CadPoint, type CadShape, type CadViewSize } from './types'
 
 export type CadHandle =
   | { shapeId: string; kind: 'rect-corner'; corner: 0 | 1 | 2 | 3 }
   | { shapeId: string; kind: 'circle-radius' }
   | { shapeId: string; kind: 'poly-vertex'; index: number }
+  | { shapeId: string; kind: 'polygon-radius' }
+  | { shapeId: string; kind: 'arc-start' }
+  | { shapeId: string; kind: 'arc-end' }
+  | { shapeId: string; kind: 'arc-radius' }
+  | { shapeId: string; kind: 'text-origin' }
 
 export type CadHandleHit = {
   handle: CadHandle
@@ -53,6 +59,31 @@ export function handlesForShape(shape: CadShape): CadHandleHit[] {
       world,
     }))
   }
+  if (shape.type === 'polygon') {
+    const pts = polygonOf(shape)
+    const p = pts[0]
+    if (!p) return []
+    return [{ handle: { shapeId: shape.id, kind: 'polygon-radius' }, world: p }]
+  }
+  if (shape.type === 'arc') {
+    return [
+      {
+        handle: { shapeId: shape.id, kind: 'arc-start' },
+        world: { x: shape.cx + shape.r * Math.cos(shape.startAngle), y: shape.cy + shape.r * Math.sin(shape.startAngle) },
+      },
+      {
+        handle: { shapeId: shape.id, kind: 'arc-end' },
+        world: { x: shape.cx + shape.r * Math.cos(shape.endAngle), y: shape.cy + shape.r * Math.sin(shape.endAngle) },
+      },
+      {
+        handle: { shapeId: shape.id, kind: 'arc-radius' },
+        world: { x: shape.cx + shape.r, y: shape.cy },
+      },
+    ]
+  }
+  if (shape.type === 'text') {
+    return [{ handle: { shapeId: shape.id, kind: 'text-origin' }, world: { x: shape.x, y: shape.y } }]
+  }
   return []
 }
 
@@ -92,6 +123,25 @@ export function applyHandleDrag(shape: CadShape, hit: CadHandleHit, p: CadPoint)
       ...shape,
       points: shape.points.map((pt, i) => (i === index ? { x: p.x, y: p.y } : pt)),
     }
+  }
+  if (hit.handle.kind === 'polygon-radius' && shape.type === 'polygon') {
+    return {
+      ...shape,
+      r: Math.max(1e-4, Math.hypot(p.x - shape.cx, p.y - shape.cy)),
+      rotation: Math.atan2(p.y - shape.cy, p.x - shape.cx),
+    }
+  }
+  if (shape.type === 'arc' && hit.handle.kind === 'arc-start') {
+    return { ...shape, startAngle: Math.atan2(p.y - shape.cy, p.x - shape.cx) }
+  }
+  if (shape.type === 'arc' && hit.handle.kind === 'arc-end') {
+    return { ...shape, endAngle: Math.atan2(p.y - shape.cy, p.x - shape.cx) }
+  }
+  if (shape.type === 'arc' && hit.handle.kind === 'arc-radius') {
+    return { ...shape, r: Math.max(1e-4, Math.hypot(p.x - shape.cx, p.y - shape.cy)) }
+  }
+  if (hit.handle.kind === 'text-origin' && shape.type === 'text') {
+    return { ...shape, x: p.x, y: p.y }
   }
   return shape
 }

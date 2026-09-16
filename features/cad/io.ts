@@ -7,13 +7,18 @@ import {
   MAX_SHAPES,
   cloneShapes,
   createShapeId,
+  resolveLineType,
+  type CadArc,
   type CadCircle,
   type CadDocument,
   type CadLine,
+  type CadLineType,
   type CadPoint,
+  type CadPolygon,
   type CadPolyline,
   type CadRect,
   type CadShape,
+  type CadText,
 } from './types'
 
 const MAX_JSON_CHARS = 700_000
@@ -40,6 +45,11 @@ function asWidth(v: unknown, fallback = 2): number {
   return Math.min(32, Math.max(1, Math.round(v)))
 }
 
+function asLineType(v: unknown): CadLineType | undefined {
+  const t = resolveLineType(v)
+  return t === 'solid' ? undefined : t
+}
+
 function asPoint(v: unknown): Nullable<CadPoint> {
   if (!v || typeof v !== 'object') return null
   const o = v as { x?: unknown; y?: unknown }
@@ -53,10 +63,12 @@ function parseShape(raw: unknown): Nullable<CadShape> {
   const id = typeof o.id === 'string' && o.id ? o.id : createShapeId()
   const color = asColor(o.color)
   const lineWidth = asWidth(o.lineWidth)
+  const lineType = asLineType(o.lineType)
   const type = o.type
+  const stroke = lineType ? { color, lineWidth, lineType } : { color, lineWidth }
 
   if (type === 'line' && isFiniteNumber(o.x1) && isFiniteNumber(o.y1) && isFiniteNumber(o.x2) && isFiniteNumber(o.y2)) {
-    const line: CadLine = { type: 'line', id, x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2, color, lineWidth }
+    const line: CadLine = { type: 'line', id, x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2, ...stroke }
     return line
   }
   if (type === 'rect' && isFiniteNumber(o.x) && isFiniteNumber(o.y) && isFiniteNumber(o.w) && isFiniteNumber(o.h)) {
@@ -67,9 +79,8 @@ function parseShape(raw: unknown): Nullable<CadShape> {
       y: o.y,
       w: o.w,
       h: o.h,
-      color,
-      lineWidth,
       fill: Boolean(o.fill),
+      ...stroke,
     }
     return rect
   }
@@ -80,9 +91,8 @@ function parseShape(raw: unknown): Nullable<CadShape> {
       cx: o.cx,
       cy: o.cy,
       r: o.r,
-      color,
-      lineWidth,
       fill: Boolean(o.fill),
+      ...stroke,
     }
     return circle
   }
@@ -93,8 +103,64 @@ function parseShape(raw: unknown): Nullable<CadShape> {
       if (pt) points.push(pt)
     }
     if (points.length < 2) return null
-    const poly: CadPolyline = { type: 'polyline', id, points, color, lineWidth }
+    const poly: CadPolyline = {
+      type: 'polyline',
+      id,
+      points,
+      ...stroke,
+      ...(o.closed ? { closed: true } : {}),
+      ...(o.fill ? { fill: true } : {}),
+    }
     return poly
+  }
+  if (
+    type === 'arc' &&
+    isFiniteNumber(o.cx) &&
+    isFiniteNumber(o.cy) &&
+    isFiniteNumber(o.r) &&
+    o.r >= 0 &&
+    isFiniteNumber(o.startAngle) &&
+    isFiniteNumber(o.endAngle)
+  ) {
+    const arc: CadArc = {
+      type: 'arc',
+      id,
+      cx: o.cx,
+      cy: o.cy,
+      r: o.r,
+      startAngle: o.startAngle,
+      endAngle: o.endAngle,
+      ...stroke,
+    }
+    return arc
+  }
+  if (
+    type === 'polygon' &&
+    isFiniteNumber(o.cx) &&
+    isFiniteNumber(o.cy) &&
+    isFiniteNumber(o.r) &&
+    o.r >= 0 &&
+    isFiniteNumber(o.sides)
+  ) {
+    const sides = Math.min(12, Math.max(3, Math.round(o.sides)))
+    const rotation = isFiniteNumber(o.rotation) ? o.rotation : 0
+    const polygon: CadPolygon = {
+      type: 'polygon',
+      id,
+      cx: o.cx,
+      cy: o.cy,
+      r: o.r,
+      sides,
+      rotation,
+      fill: Boolean(o.fill),
+      ...stroke,
+    }
+    return polygon
+  }
+  if (type === 'text' && isFiniteNumber(o.x) && isFiniteNumber(o.y) && typeof o.text === 'string') {
+    const fontSize = isFiniteNumber(o.fontSize) ? Math.min(128, Math.max(6, o.fontSize)) : 16
+    const text: CadText = { type: 'text', id, x: o.x, y: o.y, text: o.text, fontSize, color }
+    return text
   }
   return null
 }

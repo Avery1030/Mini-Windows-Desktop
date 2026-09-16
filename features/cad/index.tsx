@@ -11,6 +11,29 @@ import { CadCanvas } from './components/CadCanvas'
 import { CadStatusBar } from './components/CadStatusBar'
 import { CadToolbar } from './components/CadToolbar'
 import { useCadState } from './hooks/useCadState'
+import { unionBounds } from './hitTest'
+import { CAD_TOOL_LABEL, type CadSnapKind, type CadTool } from './types'
+
+const HINT: Record<CadTool, 'hintSelect' | 'hintLine' | 'hintRect' | 'hintCircle' | 'hintPolyline' | 'hintArc' | 'hintPolygon' | 'hintText' | 'hintRotate' | 'hintMirror'> = {
+  select: 'hintSelect',
+  line: 'hintLine',
+  rect: 'hintRect',
+  circle: 'hintCircle',
+  polyline: 'hintPolyline',
+  arc: 'hintArc',
+  polygon: 'hintPolygon',
+  text: 'hintText',
+  rotate: 'hintRotate',
+  mirror: 'hintMirror',
+}
+
+const SNAP: Record<CadSnapKind, 'snapEnd' | 'snapMid' | 'snapCenter' | 'snapInt' | 'snapGrid'> = {
+  end: 'snapEnd',
+  mid: 'snapMid',
+  center: 'snapCenter',
+  int: 'snapInt',
+  grid: 'snapGrid',
+}
 
 export function CadApp() {
   const t = useTranslations('cad')
@@ -55,16 +78,12 @@ export function CadApp() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const hint =
-    s.tool === 'select'
-      ? t('hintSelect')
-      : s.tool === 'line'
-        ? t('hintLine')
-        : s.tool === 'rect'
-          ? t('hintRect')
-          : s.tool === 'circle'
-            ? t('hintCircle')
-            : t('hintPolyline')
+  const selected = s.shapes.filter((sh) => s.selectedIds.includes(sh.id))
+  const selectedText = selected.length === 1 && selected[0]?.type === 'text' ? selected[0] : null
+  const box = unionBounds(selected)
+  const sizeText = box ? `${box.w.toFixed(2)} × ${box.h.toFixed(2)}` : '—'
+  const snapHint = s.cursor?.snap ? ` · ${t(SNAP[s.cursor.snap])}` : ''
+  const hint = `${t(HINT[s.tool])}${snapHint}`
 
   return (
     <div className={cn(embeddedAppShell('flex flex-col bg-window text-on-chrome font-pixel'))} {...s.dragProps}>
@@ -74,8 +93,14 @@ export function CadApp() {
         canUndo={s.canUndo}
         canRedo={s.canRedo}
         hasSelection={s.selectedIds.length > 0}
+        osnap={s.osnap}
+        gridSnap={s.gridSnap}
+        selectedText={selectedText}
         onToolChange={s.setTool}
         onStyleChange={s.applyStyle}
+        onOsnapChange={s.setOsnap}
+        onGridSnapChange={s.setGridSnap}
+        onTextChange={s.setSelectedText}
         onUndo={s.undo}
         onRedo={s.redo}
         onDelete={s.deleteSelected}
@@ -84,6 +109,8 @@ export function CadApp() {
         onOpen={() => void s.onOpen()}
         onSave={() => void s.onSave()}
         onSaveAs={() => void s.onSaveAs()}
+        onOffset={() => void s.offsetSelected()}
+        onExportSvg={s.exportSvg}
       />
       <div className='flex-1 min-h-0 p-1 flex flex-col'>
         <CadCanvas
@@ -92,6 +119,9 @@ export function CadApp() {
           tool={s.tool}
           style={s.style}
           camera={s.camera}
+          osnap={s.osnap}
+          gridSnap={s.gridSnap}
+          defaultText={t('defaultText')}
           onCameraChange={s.setCamera}
           onCursor={s.setCursor}
           onSelect={s.setSelectedIds}
@@ -99,6 +129,9 @@ export function CadApp() {
           onBeginMove={s.beginMove}
           onMoveSelected={s.moveSelected}
           onPatchShape={s.patchShape}
+          onPatchAll={s.patchAll}
+          onMirror={s.mirrorSelected}
+          onNeedSelection={s.needSelection}
           onCancelDraw={() => s.setTool('select')}
         />
       </div>
@@ -106,25 +139,17 @@ export function CadApp() {
         x={s.cursor?.x ?? null}
         y={s.cursor?.y ?? null}
         scale={s.camera.scale}
-        toolLabel={
-          s.tool === 'select'
-            ? t('toolSelect')
-            : s.tool === 'line'
-              ? t('toolLine')
-              : s.tool === 'rect'
-                ? t('toolRect')
-                : s.tool === 'circle'
-                  ? t('toolCircle')
-                  : t('toolPolyline')
-        }
+        toolLabel={t(CAD_TOOL_LABEL[s.tool])}
         hint={hint}
         selectedCount={s.selectedIds.length}
+        sizeText={sizeText}
         fileName={s.displayPath}
         dirty={s.dirty}
         unsavedLabel={t('unsaved')}
         savedLabel={t('saved')}
         selectedLabel={t('selected')}
         zoomLabel={t('zoom')}
+        sizeLabel={t('size')}
       />
     </div>
   )

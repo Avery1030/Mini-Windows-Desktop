@@ -10,12 +10,14 @@ type Props = {
   toolLabel: string
   hint: string
   selectedCount: number
+  sizeText: string
   fileName: string
   dirty: boolean
   unsavedLabel: string
   savedLabel: string
   selectedLabel: string
   zoomLabel: string
+  sizeLabel: string
 }
 
 export function CadStatusBar({
@@ -25,15 +27,16 @@ export function CadStatusBar({
   toolLabel,
   hint,
   selectedCount,
+  sizeText,
   fileName,
   dirty,
   unsavedLabel,
   savedLabel,
   selectedLabel,
   zoomLabel,
+  sizeLabel,
 }: Props) {
-  const coord =
-    x == null || y == null ? '— , —' : `${x.toFixed(2)} , ${y.toFixed(2)}`
+  const coord = x == null || y == null ? '— , —' : `${x.toFixed(2)} , ${y.toFixed(2)}`
 
   return (
     <div className='shrink-0 px-1 py-0.5 border-t border-chrome-dark bg-status-bar text-[10px] text-status-bar-fg flex items-stretch gap-1'>
@@ -44,6 +47,9 @@ export function CadStatusBar({
       </div>
       <div className={cn(winChromeSunken, 'px-2 py-0.5 min-w-[5rem] bg-field')}>
         {selectedLabel}: {selectedCount}
+      </div>
+      <div className={cn(winChromeSunken, 'px-2 py-0.5 min-w-[8rem] bg-field truncate')} title={sizeText}>
+        {sizeLabel} {sizeText}
       </div>
       <div className={cn(winChromeSunken, 'px-2 py-0.5 min-w-[4.5rem] bg-field')}>
         {zoomLabel} {Math.round(scale * 100)}%

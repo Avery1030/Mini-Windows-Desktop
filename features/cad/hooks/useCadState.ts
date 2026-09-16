@@ -12,6 +12,9 @@ import { subscribeOpenCad, takePendingOpenCad } from '../pendingOpen'
 import { BuiltinAppId } from '@/config/desktop'
 import { getDesktopWindow } from '@/lib/desktop/window'
 import { confirmCadUnsaved } from '../unsavedClose'
+import { downloadSvg, shapesToSvg } from '../exportSvg'
+import { promptCadNumber } from '../promptNumber'
+import { mirrorShapes, offsetShape } from '../transform'
 import {
   CAD_DIR,
   DEFAULT_CAMERA,
@@ -20,6 +23,8 @@ import {
   cloneShapes,
   translateShape,
   type CadCamera,
+  type CadCursor,
+  type CadPoint,
   type CadShape,
   type CadStyleState,
   type CadTool,
@@ -37,7 +42,9 @@ export function useCadState() {
   const [filePath, setFilePath] = useState<Nullable<string>>(null)
   const [fileName, setFileName] = useState('')
   const [dirty, setDirty] = useState(false)
-  const [cursor, setCursor] = useState<Nullable<{ x: number; y: number }>>(null)
+  const [cursor, setCursor] = useState<Nullable<CadCursor>>(null)
+  const [osnap, setOsnap] = useState(true)
+  const [gridSnap, setGridSnap] = useState(false)
   const [historyTick, setHistoryTick] = useState(0)
 
   const shapesRef = useRef(shapes)
@@ -210,6 +217,71 @@ export function useCadState() {
     setDirty(true)
   }, [])
 
+  const patchAll = useCallback((next: CadShape[]) => {
+    setShapes(next)
+    setDirty(true)
+  }, [])
+
+  const mirrorSelected = useCallback(
+    (a: CadPoint, b: CadPoint) => {
+      const ids = new Set(selectedRef.current)
+      if (ids.size === 0) {
+        toast.error(t('needSelection'))
+        return
+      }
+      commit(mirrorShapes(shapesRef.current, ids, a, b))
+    },
+    [commit, t],
+  )
+
+  const offsetSelected = useCallback(async () => {
+    if (selectedRef.current.length === 0) {
+      toast.error(t('needSelection'))
+      return
+    }
+    const dist = await promptCadNumber({
+      title: t('offsetTitle'),
+      label: t('offsetLabel'),
+      confirmLabel: t('offset'),
+      cancelLabel: t('closeCancel'),
+      invalidLabel: t('offsetInvalid'),
+      value: 10,
+    })
+    if (dist == null) return
+    const ids = new Set(selectedRef.current)
+    const extras: CadShape[] = []
+    for (const s of shapesRef.current) {
+      if (!ids.has(s.id)) continue
+      const next = offsetShape(s, dist)
+      if (next) extras.push(next)
+    }
+    if (extras.length === 0) {
+      toast.error(t('offsetSkip'))
+      return
+    }
+    commit([...shapesRef.current, ...extras])
+    setSelectedIds(extras.map((s) => s.id))
+  }, [commit, t])
+
+  const exportSvg = useCallback(() => {
+    const stem = (fileName || 'drawing').replace(/\.cadjson$/i, '') || 'drawing'
+    downloadSvg(shapesToSvg(shapesRef.current), `${stem}.svg`)
+    toast.success(t('exportOk'))
+  }, [fileName, t])
+
+  const setSelectedText = useCallback((text: string) => {
+    const id = selectedRef.current[0]
+    if (!id) return
+    const cur = shapesRef.current.find((s) => s.id === id)
+    if (!cur || cur.type !== 'text') return
+    setShapes((prev) => prev.map((s) => (s.id === id && s.type === 'text' ? { ...s, text } : s)))
+    setDirty(true)
+  }, [])
+
+  const needSelection = useCallback(() => {
+    toast.error(t('needSelection'))
+  }, [t])
+
   const selectAll = useCallback(() => {
     setSelectedIds(shapesRef.current.map((s) => s.id))
   }, [])
@@ -241,18 +313,37 @@ export function useCadState() {
       setShapes((prev) =>
         prev.map((s) => {
           if (!ids.has(s.id)) return s
-          if (s.type === 'line' || s.type === 'polyline') {
+          if (s.type === 'text') {
+            return {
+              ...s,
+              color: patch.color ?? s.color,
+              fontSize: patch.fontSize ?? s.fontSize,
+            }
+          }
+          const lineType = patch.lineType !== undefined ? (patch.lineType === 'solid' ? undefined : patch.lineType) : s.lineType
+          if (s.type === 'rect' || s.type === 'circle' || s.type === 'polygon') {
             return {
               ...s,
               color: patch.color ?? s.color,
               lineWidth: patch.lineWidth ?? s.lineWidth,
+              lineType,
+              fill: patch.fill ?? s.fill,
+            }
+          }
+          if (s.type === 'polyline') {
+            return {
+              ...s,
+              color: patch.color ?? s.color,
+              lineWidth: patch.lineWidth ?? s.lineWidth,
+              lineType,
+              fill: patch.fill ?? s.fill,
             }
           }
           return {
             ...s,
             color: patch.color ?? s.color,
             lineWidth: patch.lineWidth ?? s.lineWidth,
-            fill: patch.fill ?? s.fill,
+            lineType,
           }
         }),
       )
@@ -326,6 +417,10 @@ export function useCadState() {
     dirty,
     cursor,
     setCursor,
+    osnap,
+    setOsnap,
+    gridSnap,
+    setGridSnap,
     canUndo: historyTick >= 0 && historyRef.current.canUndo,
     canRedo: historyTick >= 0 && historyRef.current.canRedo,
     onNew,
@@ -338,6 +433,12 @@ export function useCadState() {
     moveSelected,
     beginMove,
     patchShape,
+    patchAll,
+    mirrorSelected,
+    offsetSelected,
+    exportSvg,
+    setSelectedText,
+    needSelection,
     selectAll,
     undo,
     redo,
