@@ -1534,6 +1534,7 @@
     "expert": "上級",
     "fullscreen": "全面",
     "custom": "カスタム",
+    "difficulty": "難易度",
     "cols": "幅",
     "rows": "高さ",
     "mines": "地雷",
@@ -1542,9 +1543,22 @@
     "boardLabel": "マインスイーパー盤面",
     "minesLeft": "残り地雷",
     "time": "時間",
+    "bestTime": "ベスト",
     "start": "マスをクリックして開始。この盤面は推理だけで解けます。",
     "playing": "推理だけで解ける盤面です。がんばって！",
     "won": "推理だけでクリアしました！",
-    "lost": "地雷を踏みました。この盤面は推理だけで解けるはずです。"
+    "wonTitle": "クリア",
+    "lost": "地雷を踏みました。この盤面は推理だけで解けるはずです。",
+    "lostTitle": "ゲームオーバー",
+    "lostHint": "地雷を踏みました。タイム {time}",
+    "playAgain": "もう一度",
+    "records": "記録",
+    "recordsTitle": "最速クリア",
+    "recordsBoardTitle": "タイムランキング · 上位 5",
+    "recordsRank": "順位",
+    "recordsTime": "タイム",
+    "recordsBoard": "盤面",
+    "recordsMissed": "今回は上位 5 に入りませんでした",
+    "newRecord": "新記録！{rank} 位"
   }
 }

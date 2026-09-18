@@ -48,11 +48,45 @@ export enum Difficulty {
   Custom = 'custom',
 }
 
-export const PRESETS: Record<Exclude<Difficulty, Difficulty.Custom>, { rows: number; cols: number; mines: number }> = {
+export type BoardConfig = { rows: number; cols: number; mines: number }
+
+export const PRESETS: Record<Exclude<Difficulty, Difficulty.Custom>, BoardConfig> = {
   [Difficulty.Basic]: { rows: 9, cols: 9, mines: 10 },
   [Difficulty.Intermediate]: { rows: 16, cols: 16, mines: 40 },
   [Difficulty.Expert]: { rows: 16, cols: 30, mines: 99 },
   [Difficulty.Fullscreen]: { rows: 32, cols: 32, mines: 250 },
+}
+
+export const RANKED_DIFFICULTIES: Exclude<Difficulty, Difficulty.Custom>[] = [
+  Difficulty.Basic,
+  Difficulty.Intermediate,
+  Difficulty.Expert,
+  Difficulty.Fullscreen,
+]
+
+export const ALL_DIFFICULTIES: Difficulty[] = [...RANKED_DIFFICULTIES, Difficulty.Custom]
+
+export function isDifficulty(v: unknown): v is Difficulty {
+  return (
+    v === Difficulty.Basic ||
+    v === Difficulty.Intermediate ||
+    v === Difficulty.Expert ||
+    v === Difficulty.Fullscreen ||
+    v === Difficulty.Custom
+  )
+}
+
+export function clampCustom(rows: number, cols: number, mines: number): BoardConfig {
+  const r = Math.max(5, Math.min(50, Math.floor(rows) || 5))
+  const c = Math.max(5, Math.min(50, Math.floor(cols) || 5))
+  const maxMines = r * c - 9
+  const m = Math.max(1, Math.min(maxMines, Math.floor(mines) || 1))
+  return { rows: r, cols: c, mines: m }
+}
+
+export function configFor(difficulty: Difficulty, custom: BoardConfig): BoardConfig {
+  if (difficulty === Difficulty.Custom) return clampCustom(custom.rows, custom.cols, custom.mines)
+  return PRESETS[difficulty]
 }
 
 function createEmptyBoard(rows: number, cols: number): Cell[][] {
@@ -321,6 +355,14 @@ function countRevealedSafe(board: Cell[][]): number {
   return board.flat().filter((c) => c.isRevealed && !c.isMine).length
 }
 
+function revealMinesOnLoss(board: Cell[][]): void {
+  for (const row of board) {
+    for (const cell of row) {
+      if (cell.isMine && !cell.isFlagged) cell.isRevealed = true
+    }
+  }
+}
+
 function applyAutoFlagMines(board: Cell[][]): void {
   const rows = board.length
   const cols = board[0]?.length ?? 0
@@ -396,21 +438,20 @@ export class MinesweeperGame {
   }
 
   handleRightClick(row: number, col: number): void {
-    if (this.status !== 'playing' && this.status !== 'idle') return
-    if (this.status === 'idle') return
-    const cell = this.board[row][col]
-    if (cell.isRevealed) return
+    if (this.status === 'lost' || this.status === 'won') return
+    const cell = this.board[row]?.[col]
+    if (!cell || cell.isRevealed) return
     const wasFlagged = cell.isFlagged
     cell.isFlagged = !cell.isFlagged
-    // 只有用户插旗时才跑自动标雷，取消标雷时不再自动标回去
-    if (!wasFlagged) applyAutoFlagMines(this.board)
+    if (!wasFlagged && this.status === 'playing') applyAutoFlagMines(this.board)
     this.emit()
   }
 
   handleCellClick(row: number, col: number): void {
     if (this.status === 'lost' || this.status === 'won') return
 
-    const cell = this.board[row][col]
+    const cell = this.board[row]?.[col]
+    if (!cell) return
 
     if (cell.isRevealed && cell.adjacentMines > 0) {
       const neighbors = getNeighbors(this.board, row, col)
@@ -429,9 +470,7 @@ export class MinesweeperGame {
           this.status = 'lost'
           this.messageKey = 'lost'
           this.explodedCell = { row: n.row, col: n.col }
-          this.board.flat().forEach((c) => {
-            if (c.isMine) c.isRevealed = true
-          })
+          revealMinesOnLoss(this.board)
           this.clearTimer()
           this.emit()
           return
@@ -461,15 +500,14 @@ export class MinesweeperGame {
       this.startTimer()
     }
 
-    const clicked = this.board[row][col]
+    const clicked = this.board[row]?.[col]
+    if (!clicked) return
     if (clicked.isMine) {
       clicked.isRevealed = true
       this.status = 'lost'
       this.messageKey = 'lost'
       this.explodedCell = { row, col }
-      this.board.flat().forEach((c) => {
-        if (c.isMine) c.isRevealed = true
-      })
+      revealMinesOnLoss(this.board)
       this.clearTimer()
       this.emit()
       return

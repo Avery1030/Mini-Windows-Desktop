@@ -1534,6 +1534,7 @@
     "expert": "Expert",
     "fullscreen": "Full",
     "custom": "Custom",
+    "difficulty": "Difficulty",
     "cols": "Width",
     "rows": "Height",
     "mines": "Mines",
@@ -1542,9 +1543,22 @@
     "boardLabel": "Minesweeper board",
     "minesLeft": "Mines left",
     "time": "Time",
+    "bestTime": "Best",
     "start": "Click any cell to start. This board can be solved without guessing.",
     "playing": "Solvable without guessing. Good luck!",
     "won": "You cleared the board without guessing!",
-    "lost": "You hit a mine. This board was solvable without guessing."
+    "wonTitle": "You win",
+    "lost": "You hit a mine. This board was solvable without guessing.",
+    "lostTitle": "Game over",
+    "lostHint": "You hit a mine. Time {time}",
+    "playAgain": "Play again",
+    "records": "Records",
+    "recordsTitle": "Fastest clears",
+    "recordsBoardTitle": "Time ranking · Top 5",
+    "recordsRank": "Rank",
+    "recordsTime": "Time",
+    "recordsBoard": "Board",
+    "recordsMissed": "This game did not make the top 5",
+    "newRecord": "New record! Rank {rank}"
   }
 }

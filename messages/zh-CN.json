@@ -1534,6 +1534,7 @@
     "expert": "专家",
     "fullscreen": "满屏",
     "custom": "自定义",
+    "difficulty": "难度",
     "cols": "横",
     "rows": "竖",
     "mines": "雷",
@@ -1542,9 +1543,22 @@
     "boardLabel": "扫雷棋盘",
     "minesLeft": "剩余地雷",
     "time": "用时",
+    "bestTime": "最佳",
     "start": "点击任意格子开始。本局可用逻辑解完。",
     "playing": "局面可用逻辑解完，祝你好运！",
     "won": "恭喜，无猜通关！",
-    "lost": "踩到地雷了。这局理论上可以无猜通关。"
+    "wonTitle": "游戏胜利",
+    "lost": "踩到地雷了。这局理论上可以无猜通关。",
+    "lostTitle": "游戏失败",
+    "lostHint": "踩到地雷了。用时 {time}",
+    "playAgain": "再来一局",
+    "records": "成绩",
+    "recordsTitle": "最快通关",
+    "recordsBoardTitle": "用时榜 · 前 5 名",
+    "recordsRank": "名次",
+    "recordsTime": "用时",
+    "recordsBoard": "盘面",
+    "recordsMissed": "本局未进入前 5 名",
+    "newRecord": "新纪录！第 {rank} 名"
   }
 }

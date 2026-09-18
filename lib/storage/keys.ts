@@ -36,6 +36,8 @@ export const STORAGE_KEYS = {
   sudoku: 'desktop-sudoku',
   /** 蜘蛛纸牌进行中对局（zustand persist） */
   spider: 'desktop-spider',
+  /** 扫雷难度与用时榜（zustand persist） */
+  minesweeper: 'desktop-minesweeper',
   /** 锁屏状态（zustand persist） */
   lock: 'desktop-lock',
   /** 日历按日备注（zustand persist） */

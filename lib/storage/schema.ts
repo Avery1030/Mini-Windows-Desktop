@@ -197,6 +197,11 @@ export type StorageSchema = {
     >
     winLogged: boolean
   }>
+  [STORAGE_KEYS.minesweeper]: ZustandPersistEnvelope<{
+    difficulty: 'basic' | 'intermediate' | 'expert' | 'fullscreen' | 'custom'
+    custom: { rows: number; cols: number; mines: number }
+    records: Record<string, Array<{ elapsed: number; at: number; rows: number; cols: number; mines: number }>>
+  }>
   [STORAGE_KEYS.lock]: ZustandPersistEnvelope<LockPersistState>
   [STORAGE_KEYS.calendar]: ZustandPersistEnvelope<CalendarPersistState>
   [STORAGE_KEYS.desktopItems]: ZustandPersistEnvelope<DesktopItemsPersistState>
