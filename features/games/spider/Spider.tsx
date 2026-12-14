@@ -81,11 +81,7 @@ type PendingPointer = {
 
 type Selection = { col: number; index: number }
 
-function ShortcutButton({
-  shortcut,
-  children,
-  ...props
-}: ButtonProps & { shortcut: string }) {
+function ShortcutButton({ shortcut, children, ...props }: ButtonProps & { shortcut: string }) {
   return (
     <Button size='sm' className='px-2' aria-keyshortcuts={shortcut} {...props}>
       {children}
@@ -113,15 +109,17 @@ export function Spider() {
   const pendingRef = useRef<Nullable<PendingPointer>>(null)
   const dragRef = useRef<Nullable<DragPack>>(null)
   const ghostRef = useRef<Nullable<{ x: number; y: number }>>(null)
-  const animRef = useRef<Nullable<{
-    cards: Card[]
-    x0: number
-    y0: number
-    x1: number
-    y1: number
-    start: number
-    onDone: () => void
-  }>>(null)
+  const animRef = useRef<
+    Nullable<{
+      cards: Card[]
+      x0: number
+      y0: number
+      x1: number
+      y1: number
+      start: number
+      onDone: () => void
+    }>
+  >(null)
   const batchRef = useRef<Nullable<FlightBatch>>(null)
   const flipRef = useRef<Nullable<{ id: number; start: number }>>(null)
   const rafRef = useRef(0)
@@ -190,6 +188,7 @@ export function Spider() {
     const ok = await confirmModal({
       title: t('newGameConfirmTitle'),
       message: t('newGameConfirm'),
+      dismissible: true,
     })
     if (ok) restart()
   }, [restart, t])
@@ -506,7 +505,7 @@ export function Spider() {
     const layout = layoutRef.current
     if (!cur) return
     if (!canDeal(cur)) {
-      toast.warning(t(cur.stock.length < DEAL_SIZE ? 'noStock' : 'dealBlocked'))
+      toast.warning(t('noStock'))
       return
     }
     const placed = placeDeal(cur)
@@ -738,11 +737,7 @@ export function Spider() {
         <ShortcutButton shortcut='N' onClick={() => void confirmRestart()}>
           {t('newGame')}
         </ShortcutButton>
-        <ShortcutButton
-          shortcut='D'
-          disabled={locked || !canDeal(state)}
-          onClick={tryDeal}
-        >
+        <ShortcutButton shortcut='D' disabled={locked || !canDeal(state)} onClick={tryDeal}>
           {t('deal')} ({dealsLeft})
         </ShortcutButton>
         <ShortcutButton

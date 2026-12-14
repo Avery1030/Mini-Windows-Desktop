@@ -273,8 +273,7 @@ export function placeMove(state: SpiderState, fromCol: number, fromIndex: number
 
 export function canDeal(state: SpiderState): boolean {
   if (state.won || state.lost) return false
-  if (state.stock.length < DEAL_SIZE) return false
-  return state.tableau.every((col) => col.length > 0)
+  return state.stock.length >= DEAL_SIZE
 }
 
 export function placeDeal(state: SpiderState): Nullable<SpiderState> {
